@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}My account{% endblock %}
+{% block content %}
+<div class="page-head"><div class="profile"><span class="avatar lg">{{ me.name|initials }}</span>
+  <div><div class="eyebrow">My account</div><h1>{{ me.name }}</h1><p style="margin-top:4px" class="muted">{{ me.role }} · {{ me.username }}</p></div></div></div>
+<section class="card" style="max-width:560px">
+  <div class="card-head"><h2><svg class="i"><use href="#i-key"/></svg>Change password</h2></div>
+  <form class="card-body form" method="post">
+    <div class="field"><label for="cur">Current password</label><input id="cur" name="current_password" type="password" autocomplete="current-password" required></div>
+    <div class="field"><label for="new">New password</label><input id="new" name="new_password" type="password" minlength="6" autocomplete="new-password" required></div>
+    <div class="field"><label for="conf">Confirm new password</label><input id="conf" name="confirm_password" type="password" minlength="6" autocomplete="new-password" required></div>
+    <div><button class="btn">Update password</button></div>
+  </form>
+</section>
+{% endblock %}

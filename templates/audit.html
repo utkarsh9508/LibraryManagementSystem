@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Administration</div><h1>Audit log</h1>
+  <p>Written by AFTER INSERT / UPDATE / DELETE triggers. The app can read it but not change it.</p></div></div>
+<nav class="tabs"><a href="{{ url_for('audit') }}" class="{{ 'active' if not table }}">All</a>
+  {% for t in tables %}<a href="{{ url_for('audit', table=t) }}" class="{{ 'active' if table == t }}">{{ t }}</a>{% endfor %}</nav>
+<section class="card">
+  {% if rows %}<div class="table-wrap"><table>
+  <thead><tr><th>When</th><th>Who</th><th>Table</th><th>Action</th><th>Changes</th></tr></thead>
+  <tbody>{% for r in rows %}<tr>
+    <td class="nowrap mono small">{{ r.changed_at }}</td>
+    <td><span class="chip">{{ r.changed_by }}</span></td>
+    <td class="nowrap"><b>{{ r.table_name }}</b> <span class="faint mono">#{{ r.record_id }}</span></td>
+    <td><span class="pill {{ {'INSERT':'ok','UPDATE':'info','DELETE':'late'}[r.action] }}">{{ r.action }}</span></td>
+    <td><div class="diff">{% for k, old, new in r.changes %}<span><b>{{ k }}</b>
+      {% if r.action == 'UPDATE' %}<s>{{ old if old is not none else 'NULL' }}</s> → <ins>{{ new if new is not none else 'NULL' }}</ins>
+      {% elif r.action == 'INSERT' %}<ins>{{ new if new is not none else 'NULL' }}</ins>{% else %}<s>{{ old if old is not none else 'NULL' }}</s>{% endif %}</span>{% endfor %}</div></td>
+  </tr>{% endfor %}</tbody></table></div>
+  {% else %}{{ ui.empty('No changes recorded yet. Edit a book or member, pay a fine, or change a rule, then come back.', 'i-history') }}{% endif %}
+</section>
+{% endblock %}

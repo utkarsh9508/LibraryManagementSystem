@@ -1,0 +1,30 @@
+{% macro loan_status(l) -%}
+  {%- if l.return_date -%}<span class="pill ok">Returned {{ l.return_date|dmy }}</span>
+  {%- elif (l.due_date|days_late) > 0 -%}<span class="pill late">{{ l.due_date|days_late }} day{{ '' if (l.due_date|days_late) == 1 else 's' }} late</span>
+  {%- else -%}<span class="pill out">On loan</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro copy_pill(status) -%}
+  <span class="pill {{ {'Available':'ok','Issued':'out','Withdrawn':''}.get(status, '') }}">{{ status }}</span>
+{%- endmacro %}
+
+{% macro res_pill(status) -%}
+  <span class="pill {{ {'Pending':'info','Fulfilled':'ok','Cancelled':''}.get(status, '') }}">{{ status }}</span>
+{%- endmacro %}
+
+{% macro return_button(issue_id, next) -%}
+  <form class="inline" method="post" action="{{ url_for('return_book', issue_id=issue_id) }}">
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn sm ghost">Return</button>
+  </form>
+{%- endmacro %}
+
+{% macro meter(avail, total) -%}
+  {%- set pct = (avail * 100 / total)|round|int if total else 0 -%}
+  <div class="meter"><div class="track"><div class="fill {{ 'none' if avail == 0 else ('low' if pct < 50 else '') }}" style="width:{{ pct if avail else 100 }}%"></div></div>
+  <span>{{ avail }}/{{ total }}</span></div>
+{%- endmacro %}
+
+{% macro empty(text, icon='i-inbox') -%}
+  <div class="empty"><svg class="i"><use href="#{{ icon }}"/></svg><div>{{ text }}</div></div>
+{%- endmacro %}

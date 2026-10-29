@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}Books{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Catalogue</div><h1>Books &amp; copies</h1>
+    <p>{{ books|length }} title{{ '' if books|length == 1 else 's' }} · availability counted live from <code>Book_Copy</code></p></div>
+  <a class="btn" href="{{ url_for('book_add') }}"><svg class="i"><use href="#i-plus"/></svg>Add book</a>
+</div>
+<form class="toolbar" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Title, author or ISBN" aria-label="Search books">
+  <select name="category" aria-label="Category"><option value="">All categories</option>
+    {% for c in categories %}<option value="{{ c.category_id }}" {{ 'selected' if c.category_id == cat }}>{{ c.category_name }}</option>{% endfor %}</select>
+  <label class="check"><input type="checkbox" name="available" value="1" {{ 'checked' if avail }}> On the shelf only</label>
+  <button class="btn ghost">Apply</button>{% if q or cat or avail %}<a href="{{ url_for('books') }}" class="small">Clear</a>{% endif %}
+</form>
+<section class="card">
+  {% if books %}<div class="table-wrap"><table>
+    <thead><tr><th>Title</th><th>Author(s)</th><th>Category</th><th>ISBN</th><th>Shelf</th><th>Available</th><th></th></tr></thead>
+    <tbody>{% for b in books %}<tr>
+      <td><a class="title" href="{{ url_for('book_edit', book_id=b.book_id) }}">{{ b.title }}</a>
+        <div class="meta">{{ b.book_id|bid }} · {{ b.publisher_name or 'No publisher' }}{% if b.publish_year %} · {{ b.publish_year }}{% endif %}</div></td>
+      <td>{{ b.authors or '—' }}</td>
+      <td>{% if b.category_name %}<span class="pill plain">{{ b.category_name }}</span>{% else %}<span class="faint">—</span>{% endif %}</td>
+      <td class="mono">{{ b.isbn }}</td><td class="mono">{{ b.shelf_location or '—' }}</td>
+      <td>{{ ui.meter(b.available_copies, b.total_copies) }}</td>
+      <td class="right"><a class="btn sm ghost" href="{{ url_for('book_edit', book_id=b.book_id) }}">Open</a></td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}{{ ui.empty('No books match. Try a different search.', 'i-search') }}{% endif %}
+</section>
+{% endblock %}

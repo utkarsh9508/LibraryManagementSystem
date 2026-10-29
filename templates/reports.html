@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Insight</div><h1>Reports</h1>
+  <p>Each report runs on the read-only connection ({{ 'MySQL user <code>lms_report</code>'|safe if engine == 'mysql' else 'SQLite <code>mode=ro</code>'|safe }}). Open “Show SQL” to see the query.</p></div></div>
+{% for r in reports %}
+<section class="card">
+  <div class="card-head"><h2><svg class="i"><use href="#i-chart"/></svg>{{ r.title }}</h2><span class="chip">{{ r.tag }}</span></div>
+  {% if r.rows %}<div class="table-wrap"><table>
+    <thead><tr>{% for k in r.rows[0].keys() %}<th>{{ k.replace('_', ' ') }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for row in r.rows %}<tr>{% for k, v in row.items() %}<td class="{{ 'mono' if v is number }}">{{ v if v is not none else '—' }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>{% else %}{{ ui.empty('No rows.') }}{% endif %}
+  <details class="showsql"><summary><svg class="i sm"><use href="#i-code"/></svg>Show SQL</summary><pre class="sql">{{ r.sql }}</pre></details>
+</section>
+{% endfor %}
+{% endblock %}

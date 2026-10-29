@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">{{ today.strftime('%A, %d %B %Y') }}</div>
+    <h1>Welcome, {{ me.name.split(' ')[0] }}</h1>
+    <p>{{ stats.on_loan }} books out, {{ stats.overdue }} overdue, {{ stats.pending }} reservation{{ '' if stats.pending == 1 else 's' }} waiting.</p></div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('issue') }}"><svg class="i"><use href="#i-swap"/></svg>Issue a book</a>
+    <a class="btn ghost" href="{{ url_for('book_add') }}"><svg class="i"><use href="#i-plus"/></svg>Add book</a>
+  </div>
+</div>
+
+<div class="stats">
+  <a class="stat mint" href="{{ url_for('books', available=1) }}"><div class="ico"><svg class="i"><use href="#i-book"/></svg></div>
+    <b>{{ stats.on_shelf }}<em> / {{ stats.copies }}</em></b><span>Copies on the shelf</span></a>
+  <a class="stat" href="{{ url_for('issue') }}"><div class="ico"><svg class="i"><use href="#i-swap"/></svg></div>
+    <b>{{ stats.on_loan }}</b><span>On loan</span></a>
+  <a class="stat red" href="#overdue"><div class="ico"><svg class="i"><use href="#i-clock"/></svg></div>
+    <b>{{ stats.overdue }}</b><span>Overdue</span></a>
+  <a class="stat {{ 'red' if stats.unpaid|float > 0 }}" href="{{ url_for('fines') }}"><div class="ico"><svg class="i"><use href="#i-rupee"/></svg></div>
+    <b>{{ stats.unpaid|inr }}</b><span>Unpaid fines</span></a>
+  <a class="stat blue" href="{{ url_for('members') }}"><div class="ico"><svg class="i"><use href="#i-users"/></svg></div>
+    <b>{{ stats.members }}</b><span>Members</span></a>
+</div>
+
+<div class="grid two" style="margin-bottom:20px">
+  <section class="card">
+    <div class="card-head"><h2><svg class="i"><use href="#i-chart"/></svg>Loans per month</h2><span class="sub">last 6 months</span></div>
+    <div class="card-body"><div class="bars">
+      {% for m in chart %}<div class="bar {{ 'now' if loop.last }}"><b>{{ m.value }}</b><div class="col" style="height:{{ m.pct }}%"></div><small>{{ m.label }}</small></div>{% endfor %}
+    </div></div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2><svg class="i"><use href="#i-layers"/></svg>Copies by category</h2></div>
+    <div class="card-body hbars">
+      {% for c in by_cat %}<div class="hbar"><span>{{ c.name }}</span><div class="track"><div class="fill" style="width:{{ (c.copies * 100 / cat_peak)|round|int }}%"></div></div><b>{{ c.copies }}</b></div>{% endfor %}
+    </div>
+  </section>
+</div>
+
+<section class="card" id="overdue">
+  <div class="card-head"><h2><svg class="i"><use href="#i-clock"/></svg>Overdue</h2><span class="sub">view <code>v_overdue_books</code></span></div>
+  {% if overdue %}<div class="table-wrap"><table>
+    <thead><tr><th>Member</th><th>Book</th><th>Copy</th><th>Due</th><th class="num">Days late</th><th class="num">Fine so far</th><th></th></tr></thead>
+    <tbody>{% for o in overdue %}<tr>
+      <td><a class="title" href="{{ url_for('member_detail', member_id=o.member_id) }}">{{ o.member_name }}</a><div class="meta">{{ o.member_id|mid }}</div></td>
+      <td>{{ o.title }}<div class="meta">{{ o.book_id|bid }}</div></td><td><span class="chip">{{ o.barcode }}</span></td>
+      <td class="nowrap">{{ o.due_date|dmy }}</td>
+      <td class="num"><span class="pill late plain">{{ o.days_late }}</span></td><td class="num">{{ o.fine_so_far|inr }}</td>
+      <td class="right">{{ ui.return_button(o.issue_id, url_for('dashboard')) }}</td></tr>{% endfor %}</tbody>
+  </table></div>{% else %}{{ ui.empty('Nothing is overdue. Nice.', 'i-check') }}{% endif %}
+</section>
+
+<section class="card">
+  <div class="card-head"><h2><svg class="i"><use href="#i-history"/></svg>Recent loans</h2><a class="small" href="{{ url_for('issue') }}">All open loans →</a></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>#</th><th>Member</th><th>Book</th><th>Copy</th><th>Issued</th><th>Due</th><th>Status</th></tr></thead>
+    <tbody>{% for r in recent %}<tr>
+      <td class="faint mono">{{ r.issue_id }}</td><td>{{ r.member_name }}<div class="meta">{{ r.member_id|mid }}</div></td><td class="title">{{ r.title }}</td>
+      <td><span class="chip">{{ r.barcode }}</span></td><td class="nowrap">{{ r.issue_date|dmy }}</td><td class="nowrap">{{ r.due_date|dmy }}</td>
+      <td>{{ ui.loan_status(r) }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

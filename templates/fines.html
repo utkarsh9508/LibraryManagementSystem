@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}Fines{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Circulation</div><h1>Fines</h1>
+  <p>Created by trigger <code>trg_issue_after_update</code> when a book comes back late</p></div></div>
+<div class="stats">
+  <div class="stat red"><div class="ico"><svg class="i"><use href="#i-alert"/></svg></div><b>{{ totals.outstanding|inr }}</b><span>Outstanding</span></div>
+  <div class="stat mint"><div class="ico"><svg class="i"><use href="#i-check"/></svg></div><b>{{ totals.collected|inr }}</b><span>Collected</span></div>
+  <div class="stat"><div class="ico"><svg class="i"><use href="#i-rupee"/></svg></div><b>{{ totals.fines }}</b><span>Fines recorded</span></div>
+</div>
+<nav class="tabs">{% for key, label in [('unpaid','Unpaid'),('paid','Paid'),('all','All')] %}
+  <a href="{{ url_for('fines', status=key) }}" class="{{ 'active' if status == key }}">{{ label }}</a>{% endfor %}</nav>
+<section class="card">
+  {% if fines %}<div class="table-wrap"><table>
+  <thead><tr><th>#</th><th>Member</th><th>Book</th><th>Due</th><th>Returned</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead>
+  <tbody>{% for f in fines %}<tr>
+    <td class="faint mono">{{ f.fine_id }}</td>
+    <td><a class="title" href="{{ url_for('member_detail', member_id=f.member_id) }}">{{ f.member_name }}</a><div class="meta">{{ f.member_id|mid }}</div></td>
+    <td>{{ f.title }}<div class="meta">{{ f.book_id|bid }} · {{ f.barcode }}</div></td>
+    <td class="nowrap">{{ f.due_date|dmy }}</td><td class="nowrap">{{ f.return_date|dmy }}</td>
+    <td class="num mono">{{ f.amount|inr }}</td>
+    <td><span class="pill {{ 'ok' if f.paid else 'late' }}">{{ 'Paid ' ~ (f.paid_date|dmy) if f.paid else 'Unpaid' }}</span></td>
+    <td class="right">{% if not f.paid %}<form class="inline" method="post" action="{{ url_for('fine_pay', fine_id=f.fine_id) }}">
+      <input type="hidden" name="next" value="{{ url_for('fines', status=status) }}"><button class="btn sm">Mark paid</button></form>{% endif %}</td>
+  </tr>{% endfor %}</tbody></table></div>
+  {% else %}{{ ui.empty('No ' ~ ('' if status == 'all' else status ~ ' ') ~ 'fines.', 'i-check') }}{% endif %}
+</section>
+{% endblock %}

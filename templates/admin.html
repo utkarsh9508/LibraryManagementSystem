@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Rules & staff{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Administration</div><h1>Rules &amp; staff</h1>
+  <p>Every change here is written to the audit log by a trigger</p></div>
+  <a class="btn ghost" href="{{ url_for('audit') }}"><svg class="i"><use href="#i-history"/></svg>Open audit log</a></div>
+
+<section class="card">
+  <div class="card-head"><h2><svg class="i"><use href="#i-layers"/></svg>Member rules</h2><span class="sub">table <code>Member_Type</code> · read by the procedure and the fine trigger</span></div>
+  <form method="post">
+    <input type="hidden" name="form" value="rules">
+    <div class="table-wrap"><table>
+      <thead><tr><th>Type</th><th>Max books</th><th>Loan days</th><th>Fine per day (₹)</th></tr></thead>
+      <tbody>{% for t in types %}<tr>
+        <td class="title">{{ t.member_type }}</td>
+        <td><input type="number" name="max_books_{{ t.member_type }}" value="{{ t.max_books }}" min="1" max="20" style="max-width:120px" aria-label="Max books for {{ t.member_type }}"></td>
+        <td><input type="number" name="loan_days_{{ t.member_type }}" value="{{ t.loan_days }}" min="1" max="90" style="max-width:120px" aria-label="Loan days for {{ t.member_type }}"></td>
+        <td><input type="number" name="fine_per_day_{{ t.member_type }}" value="{{ '%.2f'|format(t.fine_per_day|float) }}" min="0" step="0.5" style="max-width:120px" aria-label="Fine per day for {{ t.member_type }}"></td>
+      </tr>{% endfor %}</tbody></table></div>
+    <div class="card-body actions" style="border-top:1px solid var(--line)"><button class="btn">Save rules</button>
+      <span class="faint small">Out-of-range values are rejected by CHECK constraints.</span></div>
+  </form>
+</section>
+
+<div class="grid side-r">
+  <section class="card">
+    <div class="card-head"><h2><svg class="i"><use href="#i-users"/></svg>Staff accounts</h2><span class="sub">passwords stored as PBKDF2 hashes</span></div>
+    <div class="table-wrap"><table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th class="num">Loans processed</th></tr></thead>
+    <tbody>{% for s in staff %}<tr><td class="title">{{ s.name }}</td><td class="mono">{{ s.username }}</td>
+      <td><span class="pill {{ 'out' if s.role == 'Admin' else 'plain' }}">{{ s.role }}</span></td><td class="num mono">{{ s.loans_processed }}</td></tr>{% endfor %}</tbody></table></div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2><svg class="i"><use href="#i-plus"/></svg>Add staff</h2></div>
+    <form class="card-body form" method="post">
+      <input type="hidden" name="form" value="staff">
+      <div class="field"><label for="s_name">Name</label><input id="s_name" name="name" required></div>
+      <div class="row">
+        <div class="field"><label for="s_user">Username</label><input id="s_user" name="username" required></div>
+        <div class="field"><label for="s_role">Role</label><select id="s_role" name="role"><option>Librarian</option><option>Admin</option></select></div>
+      </div>
+      <div class="field"><label for="s_pass">Password</label><input id="s_pass" name="password" type="password" minlength="6" required></div>
+      <div><button class="btn">Create account</button></div>
+    </form>
+  </section>
+</div>
+
+<section class="card" style="margin-top:20px">
+  <div class="card-head"><h2><svg class="i"><use href="#i-key"/></svg>Database privileges</h2><span class="sub">least privilege · the app never connects as root</span></div>
+  <div class="card-body stack">
+  {% if grants %}
+    {% for label, lines in [('lms_app — used by the app', grants.app), ('lms_report — Reports & SQL console', grants.report)] %}
+      <div><div class="eyebrow" style="color:var(--muted)">{{ label }}</div><pre class="sql">{% for g in lines %}{{ g }};
+{% endfor %}</pre></div>
+    {% endfor %}
+  {% else %}
+    <div class="note"><svg class="i"><use href="#i-alert"/></svg><span>You are in SQLite backup mode, which has no user accounts. In MySQL mode this panel shows the output of <code>SHOW GRANTS FOR CURRENT_USER()</code> for both users.</span></div>
+  {% endif %}
+    <div class="note"><svg class="i"><use href="#i-lock"/></svg><span><code>lms_app</code> has only <code>SELECT</code> on <code>Issue</code>, so loans can only be created through <code>sp_issue_book</code> / <code>sp_return_book</code>. It has only <code>SELECT</code> on <code>Audit_Log</code>, so nobody using the app can edit or delete history; the audit triggers write it with their definer's rights.</span></div>
+  </div>
+</section>
+{% endblock %}

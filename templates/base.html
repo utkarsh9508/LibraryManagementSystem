@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · City Library</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Literata:opsz,wght@7..72,500;7..72,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% include "_icons.html" %}
+{% macro nav(endpoint, label, icon, group) -%}
+  <a href="{{ url_for(endpoint) }}" class="{{ 'active' if request.endpoint in group }}"><svg class="i"><use href="#{{ icon }}"/></svg>{{ label }}</a>
+{%- endmacro %}
+<div class="app">
+  <aside class="side">
+    <a class="brand" href="{{ url_for('dashboard') }}">
+      <span class="brand-mark"><svg class="i"><use href="#i-library"/></svg></span>
+      <span><b>City Library</b><small>Management System</small></span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <div class="nav-label">Circulation</div>
+      {{ nav('dashboard', 'Dashboard', 'i-grid', ['dashboard']) }}
+      {{ nav('issue', 'Issue & return', 'i-swap', ['issue']) }}
+      {{ nav('fines', 'Fines', 'i-rupee', ['fines']) }}
+      {{ nav('reminders', 'Reminders', 'i-mail', ['reminders']) }}
+      {{ nav('reservations', 'Reservations', 'i-bookmark', ['reservations']) }}
+      <div class="nav-label">Catalogue</div>
+      {{ nav('books', 'Books & copies', 'i-book', ['books', 'book_add', 'book_edit']) }}
+      {{ nav('members', 'Members', 'i-users', ['members', 'member_add', 'member_edit', 'member_detail']) }}
+      {{ nav('catalog', 'Categories', 'i-tag', ['catalog']) }}
+      <div class="nav-label">Insight</div>
+      {{ nav('reports', 'Reports', 'i-chart', ['reports']) }}
+      {{ nav('sql_console', 'SQL console', 'i-terminal', ['sql_console']) }}
+      {% if me.role == 'Admin' %}
+      <div class="nav-label">Administration</div>
+      {{ nav('audit', 'Audit log', 'i-history', ['audit']) }}
+      {{ nav('admin', 'Rules & staff', 'i-shield', ['admin']) }}
+      {% endif %}
+    </nav>
+    <div class="side-foot"><span class="dot {{ '' if engine == 'mysql' else 'warn' }}"></span>
+      {{ 'MySQL · lms_app' if engine == 'mysql' else 'SQLite backup mode' }}</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <form class="search" action="{{ url_for('search') }}" role="search">
+        <svg class="i"><use href="#i-search"/></svg>
+        <input id="q" name="q" placeholder="Search by name, ID (M0003, B0006) or barcode" autocomplete="off"
+               value="{{ request.args.get('q', '') if request.endpoint == 'search' }}" aria-label="Search">
+        <kbd>/</kbd>
+      </form>
+      <div class="user">
+        <a class="avatar" href="{{ url_for('account') }}" title="My account">{{ me.name|initials }}</a>
+        <div class="who"><b>{{ me.name }}</b><span>{{ me.role }} · {{ me.username }}</span></div>
+        <a class="icon-btn" href="{{ url_for('logout') }}" title="Sign out" aria-label="Sign out"><svg class="i"><use href="#i-logout"/></svg></a>
+      </div>
+    </header>
+    <main class="content">{% block content %}{% endblock %}</main>
+  </div>
+</div>
+
+<div class="toasts" aria-live="polite">
+{% with messages = get_flashed_messages(with_categories=true) %}{% for cat, msg in messages %}
+  <div class="toast {{ cat }}" role="status">
+    <svg class="i"><use href="#{{ {'ok':'i-check','error':'i-x','warn':'i-alert'}.get(cat, 'i-check') }}"/></svg>
+    <p>{{ msg }}</p><button type="button" aria-label="Dismiss">&times;</button>
+  </div>
+{% endfor %}{% endwith %}
+</div>
+
+<section class="sqlbar" id="sqlbar">
+  <header id="sqltoggle" role="button" tabindex="0" aria-controls="sqllog">
+    <svg class="i"><use href="#i-code"/></svg>
+    <span>SQL run for this page · newest first · <span style="color:var(--brass-2)">writes</span> and <span style="color:var(--mint)">procedure calls</span> highlighted</span>
+    <svg class="i chev"><use href="#i-chev"/></svg>
+  </header>
+  <pre id="sqllog">{% for t, s in sql_log %}<span class="t">-- {{ t }}</span>
+{% if s[:4] == 'CALL' or s[:5] in ('BEGIN', 'COMMI', 'ROLLB') %}<span class="c">{{ s }}</span>{% elif s[:6] in ('INSERT', 'UPDATE', 'DELETE') %}<span class="w">{{ s }}</span>{% else %}{{ s }}{% endif %}
+{% else %}-- Queries run by the app appear here.{% endfor %}</pre>
+</section>
+
+<script>
+(function () {
+  var bar = document.getElementById('sqlbar');
+  try { if (localStorage.getItem('lms-sql') === 'closed') bar.classList.add('closed'); } catch (e) {}
+  function toggle() {
+    bar.classList.toggle('closed');
+    try { localStorage.setItem('lms-sql', bar.classList.contains('closed') ? 'closed' : 'open'); } catch (e) {}
+  }
+  var head = document.getElementById('sqltoggle');
+  head.addEventListener('click', toggle);
+  head.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target.tagName || '').toLowerCase();
+    if (e.key === '/' && tag !== 'input' && tag !== 'textarea' && tag !== 'select') { e.preventDefault(); document.getElementById('q').focus(); }
+  });
+  document.querySelectorAll('.toast').forEach(function (t) {
+    function close() { t.classList.add('hide'); setTimeout(function () { t.remove(); }, 260); }
+    t.querySelector('button').addEventListener('click', close);
+    if (!t.classList.contains('error')) setTimeout(close, 6000);
+  });
+})();
+</script>
+</body>
+</html>

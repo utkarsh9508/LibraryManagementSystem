@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Categories{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Catalogue</div><h1>Categories &amp; publishers</h1>
+  <p>Deleting one sets <code>category_id</code> / <code>publisher_id</code> to NULL on its books (ON DELETE SET NULL)</p></div></div>
+<div class="grid halves">
+  {% for kind, title, items, idkey, namekey in [('category','Categories',categories,'category_id','category_name'),('publisher','Publishers',publishers,'publisher_id','publisher_name')] %}
+  <section class="card">
+    <div class="card-head"><h2><svg class="i"><use href="#i-tag"/></svg>{{ title }}</h2><span class="sub">{{ items|length }}</span></div>
+    <form class="card-body actions" method="post" style="border-bottom:1px solid var(--line)">
+      <input type="hidden" name="kind" value="{{ kind }}">
+      <input name="name" placeholder="New {{ kind }}" aria-label="New {{ kind }}" required style="flex:2">
+      {% if kind == 'publisher' %}<input name="city" placeholder="City" aria-label="City" style="flex:1">{% endif %}
+      <button class="btn ghost"><svg class="i"><use href="#i-plus"/></svg>Add</button>
+    </form>
+    <div class="table-wrap"><table><thead><tr><th>Name</th>{% if kind == 'publisher' %}<th>City</th>{% endif %}<th class="num">Titles</th><th></th></tr></thead>
+    <tbody>{% for it in items %}<tr><td class="title">{{ it[namekey] }}</td>{% if kind == 'publisher' %}<td class="muted">{{ it.city or '—' }}</td>{% endif %}
+      <td class="num mono">{{ it.titles }}</td>
+      <td class="right"><form class="inline" method="post" action="{{ url_for('catalog_delete', kind=kind, item_id=it[idkey]) }}" onsubmit="return confirm('Delete this {{ kind }}?')"><button class="btn sm danger">Delete</button></form></td></tr>{% endfor %}</tbody></table></div>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

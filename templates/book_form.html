@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ book.title if editing else 'Add book' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">{{ 'Book ID ' ~ (book.book_id|bid) if editing else 'Catalogue' }}</div>
+    <h1>{{ book.title if editing else 'Add a book' }}</h1>
+    {% if editing %}<p>{{ book.available_copies }} of {{ book.total_copies }} copies on the shelf</p>{% endif %}</div>
+  {% if editing %}<form method="post" action="{{ url_for('book_delete', book_id=book.book_id) }}" onsubmit="return confirm('Delete this book and all its copies?')">
+    <button class="btn danger">Delete book</button></form>{% endif %}
+</div>
+<div class="grid {{ 'side-r' if editing }}">
+<section class="card">
+  <div class="card-head"><h2><svg class="i"><use href="#i-book"/></svg>Details</h2></div>
+  <form class="card-body form" method="post">
+    <div class="field"><label for="title">Title</label><input id="title" name="title" required value="{{ book.title or '' }}"></div>
+    <div class="field"><label for="authors">Author(s)</label><input id="authors" name="authors" required value="{{ book.authors or '' }}">
+      <div class="hint">Separate authors with commas. New names are added to <code>Author</code> and linked through <code>Book_Author</code>.</div></div>
+    <div class="row">
+      <div class="field"><label for="isbn">ISBN</label><input id="isbn" name="isbn" required inputmode="numeric" value="{{ book.isbn or '' }}"></div>
+      <div class="field"><label for="publish_year">Year</label><input id="publish_year" name="publish_year" type="number" min="1800" max="{{ today.year }}" value="{{ book.publish_year or '' }}"></div>
+      <div class="field"><label for="shelf_location">Shelf</label><input id="shelf_location" name="shelf_location" value="{{ book.shelf_location or '' }}" placeholder="CS-A1"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label for="category_id">Category</label><select id="category_id" name="category_id"><option value="">—</option>
+        {% for c in categories %}<option value="{{ c.category_id }}" {{ 'selected' if c.category_id == book.category_id }}>{{ c.category_name }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="publisher_id">Publisher</label><select id="publisher_id" name="publisher_id"><option value="">—</option>
+        {% for p in publishers %}<option value="{{ p.publisher_id }}" {{ 'selected' if p.publisher_id == book.publisher_id }}>{{ p.publisher_name }}</option>{% endfor %}</select></div>
+      {% if not editing %}<div class="field"><label for="copies">Copies</label><input id="copies" name="copies" type="number" min="1" max="50" value="{{ book.copies or 1 }}"></div>{% endif %}
+    </div>
+    <div class="actions"><button class="btn">{{ 'Save changes' if editing else 'Add book' }}</button><a class="btn ghost" href="{{ url_for('books') }}">Cancel</a></div>
+  </form>
+</section>
+
+{% if editing %}
+<section class="card">
+  <div class="card-head"><h2><svg class="i"><use href="#i-barcode"/></svg>Copies</h2><span class="sub">table <code>Book_Copy</code></span></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Barcode</th><th>Status</th><th class="num">Loans</th><th></th></tr></thead>
+    <tbody>{% for c in copies %}<tr>
+      <td><span class="chip">{{ c.barcode }}</span>{% if c.borrower %}<div class="meta">with {{ c.borrower }}</div>{% endif %}</td>
+      <td>{{ ui.copy_pill(c.status) }}</td><td class="num mono">{{ c.times_issued }}</td>
+      <td class="right">{% if c.status == 'Available' %}
+          <form class="inline" method="post" action="{{ url_for('copy_status', copy_id=c.copy_id, action='withdraw') }}"><button class="btn sm ghost">Withdraw</button></form>
+        {% elif c.status == 'Withdrawn' %}
+          <form class="inline" method="post" action="{{ url_for('copy_status', copy_id=c.copy_id, action='restore') }}"><button class="btn sm ghost">Restore</button></form>
+        {% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <form class="card-body actions" method="post" action="{{ url_for('book_add_copies', book_id=book.book_id) }}" style="border-top:1px solid var(--line)">
+    <input name="how_many" type="number" min="1" max="50" value="1" style="width:90px" aria-label="Number of copies">
+    <button class="btn ghost"><svg class="i"><use href="#i-plus"/></svg>Add copies</button>
+  </form>
+</section>
+{% endif %}
+</div>
+
+{% if editing %}
+<section class="card" style="margin-top:20px">
+  <div class="card-head"><h2><svg class="i"><use href="#i-history"/></svg>Loan history</h2><span class="sub">latest 15</span></div>
+  {% if history %}<div class="table-wrap"><table>
+    <thead><tr><th>#</th><th>Member</th><th>Copy</th><th>Issued</th><th>Due</th><th>Status</th></tr></thead>
+    <tbody>{% for h in history %}<tr><td class="faint mono">{{ h.issue_id }}</td>
+      <td><a class="title" href="{{ url_for('member_detail', member_id=h.member_id) }}">{{ h.member_name }}</a><div class="meta">{{ h.member_id|mid }}</div></td>
+      <td><span class="chip">{{ h.barcode }}</span></td><td class="nowrap">{{ h.issue_date|dmy }}</td><td class="nowrap">{{ h.due_date|dmy }}</td>
+      <td>{{ ui.loan_status(h) }}</td></tr>{% endfor %}</tbody></table></div>
+  {% else %}{{ ui.empty('This book has never been issued.') }}{% endif %}
+</section>
+{% endif %}
+{% endblock %}

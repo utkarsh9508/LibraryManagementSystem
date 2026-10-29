@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · City Library</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Literata:ital,opsz,wght@0,7..72,500;0,7..72,600;1,7..72,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% include "_icons.html" %}
+<div class="auth">
+  <section class="auth-art">
+    <div class="brand" style="padding:0"><span class="brand-mark"><svg class="i"><use href="#i-library"/></svg></span>
+      <span><b>City Library</b><small>Management System</small></span></div>
+    <div>
+      <h1>Every book, every loan, <em>accounted for.</em></h1>
+      <p>Catalogue, circulation, fines and reservations on a MySQL database that enforces its own rules with procedures, triggers and privileges.</p>
+    </div>
+    <div class="spines" aria-hidden="true">
+      {% for h, c in [(70,'#2E6B52'),(96,'#E2B25A'),(82,'#3B4F66'),(110,'#7A3B34'),(64,'#2E6B52'),(100,'#5B4A2E'),(88,'#E2B25A'),(74,'#3B4F66'),(116,'#2E6B52'),(92,'#7A3B34'),(68,'#5B4A2E'),(104,'#3B4F66')] %}
+      <i style="height:{{ h }}px;--c:{{ c }}"></i>{% endfor %}
+    </div>
+  </section>
+  <section class="auth-form">
+    <form class="auth-card form" method="post">
+      <div><h2>Welcome back</h2><p class="muted" style="margin:0">Sign in with your staff account.</p></div>
+      {% with messages = get_flashed_messages(with_categories=true) %}{% for cat, msg in messages %}
+        <div class="note" style="{{ 'border-color:rgba(242,131,122,.35)' if cat == 'error' }}"><svg class="i"><use href="#{{ 'i-x' if cat == 'error' else 'i-check' }}"/></svg>{{ msg }}</div>
+      {% endfor %}{% endwith %}
+      <div class="field"><label for="username">Username</label><input id="username" name="username" autocomplete="username" required autofocus></div>
+      <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
+      <button class="btn" style="justify-content:center">Sign in</button>
+      <div class="demo"><b style="color:var(--text)">Demo accounts</b><br>
+        <span class="mono">admin / admin123</span> — Admin<br><span class="mono">ravi / lib123</span> — Librarian</div>
+    </form>
+  </section>
+</div>
+</body>
+</html>

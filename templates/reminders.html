@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}Reminders{% endblock %}
+{% macro mail(r, overdue) -%}
+  {%- set subject = ('Overdue: ' if overdue else 'Due soon: ') ~ r.title -%}
+  {%- if overdue -%}
+    {%- set body = 'Dear ' ~ r.member_name ~ ',\n\n“' ~ r.title ~ '” (copy ' ~ r.barcode ~ ') was due on ' ~ (r.due_date|dmy) ~ ' and is now ' ~ r.days_late ~ ' days late. The fine so far is ' ~ (r.fine_so_far|inr) ~ '. Please return it as soon as possible.\n\nCity Library' -%}
+  {%- else -%}
+    {%- set body = 'Dear ' ~ r.member_name ~ ',\n\nA reminder that “' ~ r.title ~ '” (copy ' ~ r.barcode ~ ') is due back on ' ~ (r.due_date|dmy) ~ '. Late returns are fined per day.\n\nCity Library' -%}
+  {%- endif -%}
+  <a class="btn sm ghost" href="mailto:{{ r.email }}?subject={{ subject|urlencode }}&amp;body={{ body|urlencode }}"><svg class="i"><use href="#i-mail"/></svg>Email</a>
+{%- endmacro %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Circulation</div><h1>Reminders</h1>
+  <p>Loans due in the next 7 days (view <code>v_due_soon</code>) and overdue loans (view <code>v_overdue_books</code>). “Email” opens a ready-written message in your mail app.</p></div></div>
+<div class="stats">
+  <div class="stat"><div class="ico"><svg class="i"><use href="#i-clock"/></svg></div><b>{{ due_soon|length }}</b><span>Due in the next 7 days</span></div>
+  <div class="stat red"><div class="ico"><svg class="i"><use href="#i-alert"/></svg></div><b>{{ overdue|length }}</b><span>Overdue</span></div>
+</div>
+<section class="card">
+  <div class="card-head"><h2><svg class="i"><use href="#i-clock"/></svg>Due soon</h2><span class="sub">view <code>v_due_soon</code></span></div>
+  {% if due_soon %}<div class="table-wrap"><table>
+    <thead><tr><th>Member</th><th>Book</th><th>Copy</th><th>Due</th><th>Days left</th><th></th></tr></thead>
+    <tbody>{% for r in due_soon %}<tr>
+      <td><a class="title" href="{{ url_for('member_detail', member_id=r.member_id) }}">{{ r.member_name }}</a><div class="meta">{{ r.member_id|mid }} · {{ r.email }}</div></td>
+      <td>{{ r.title }}</td><td><span class="chip">{{ r.barcode }}</span></td><td class="nowrap">{{ r.due_date|dmy }}</td>
+      <td><span class="pill {{ 'out' if r.days_left > 2 else 'late' }}">{{ 'Due today' if r.days_left == 0 else r.days_left ~ ' day' ~ ('' if r.days_left == 1 else 's') }}</span></td>
+      <td class="right">{{ mail(r, false) }}</td></tr>{% endfor %}</tbody>
+  </table></div>{% else %}{{ ui.empty('Nothing is due in the next 7 days.', 'i-check') }}{% endif %}
+</section>
+<section class="card">
+  <div class="card-head"><h2><svg class="i"><use href="#i-alert"/></svg>Overdue</h2><span class="sub">view <code>v_overdue_books</code></span></div>
+  {% if overdue %}<div class="table-wrap"><table>
+    <thead><tr><th>Member</th><th>Book</th><th>Copy</th><th>Due</th><th class="num">Days late</th><th class="num">Fine so far</th><th></th></tr></thead>
+    <tbody>{% for r in overdue %}<tr>
+      <td><a class="title" href="{{ url_for('member_detail', member_id=r.member_id) }}">{{ r.member_name }}</a><div class="meta">{{ r.member_id|mid }} · {{ r.email }}</div></td>
+      <td>{{ r.title }}</td><td><span class="chip">{{ r.barcode }}</span></td><td class="nowrap">{{ r.due_date|dmy }}</td>
+      <td class="num"><span class="pill late plain">{{ r.days_late }}</span></td><td class="num">{{ r.fine_so_far|inr }}</td>
+      <td class="right">{{ mail(r, true) }}</td></tr>{% endfor %}</tbody>
+  </table></div>{% else %}{{ ui.empty('Nothing is overdue.', 'i-check') }}{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}SQL console{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Insight</div><h1>SQL console</h1>
+  <p>Runs as <b>{{ user }}</b>. The database itself refuses anything that isn't allowed: no string checks in Python.</p></div></div>
+<section class="card">
+  <form class="card-body form" method="post">
+    <div class="actions">{% for label, s in examples %}
+      <button type="button" class="btn sm ghost" data-sql="{{ s }}">{{ label }}</button>{% endfor %}</div>
+    <textarea class="sql" name="sql" id="sqlbox" spellcheck="false" aria-label="SQL statement">{{ sql }}</textarea>
+    <div class="actions"><button class="btn"><svg class="i"><use href="#i-terminal"/></svg>Run</button>
+      <span class="faint small">One statement at a time · Ctrl/⌘ + Enter to run</span></div>
+  </form>
+</section>
+{% if error %}
+<div class="note" style="border-color:rgba(242,131,122,.35);margin-bottom:20px"><svg class="i" style="color:var(--red)"><use href="#i-lock"/></svg>
+  <span><b style="color:var(--red)">Refused by the database.</b> <span class="mono">{{ error }}</span></span></div>
+{% elif rows is not none %}
+<section class="card">
+  <div class="card-head"><h2>Result</h2><span class="sub">{{ rows|length }} row{{ '' if rows|length == 1 else 's' }}</span></div>
+  {% if rows %}<div class="table-wrap"><table>
+    <thead><tr>{% for k in rows[0].keys() %}<th>{{ k }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for row in rows[:200] %}<tr>{% for v in row.values() %}<td>{{ v if v is not none else 'NULL' }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>{% else %}{{ ui.empty('The statement returned no rows.') }}{% endif %}
+</section>
+{% endif %}
+<div class="note"><svg class="i"><use href="#i-shield"/></svg><span>
+{% if engine == 'mysql' %}<code>lms_report</code> has only <code>SELECT</code>, and on <code>Librarian</code> only on the columns <code>librarian_id, name, username, role</code> (a column-level GRANT). So a write, or <code>SELECT *</code> on Librarian, fails with “command denied”.
+{% else %}Backup mode opens a second SQLite connection with <code>mode=ro</code> and <code>PRAGMA query_only = ON</code>, so writes fail. SQLite has no user accounts, so the column-level GRANT on <code>Librarian</code> only works in MySQL mode.{% endif %}</span></div>
+<script>
+  document.querySelectorAll('[data-sql]').forEach(function (b) {
+    b.addEventListener('click', function () { var t = document.getElementById('sqlbox'); t.value = b.dataset.sql; t.focus(); });
+  });
+  document.getElementById('sqlbox').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) this.form.submit();
+  });
+</script>
+{% endblock %}

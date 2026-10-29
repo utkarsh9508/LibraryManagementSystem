@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ member.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="profile"><span class="avatar lg">{{ member.name|initials }}</span>
+    <div><div class="eyebrow">Member ID {{ member.member_id|mid }}</div><h1>{{ member.name }}</h1>
+      <p style="margin-top:4px"><span class="pill {{ 'info' if member.member_type == 'Faculty' else 'plain' }}">{{ member.member_type }}</span>
+        <span class="muted small" style="margin-left:8px">{{ member.email }} · {{ member.phone }} · joined {{ member.join_date|dmy }}</span></p></div></div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('issue', member_id=member.member_id) }}"><svg class="i"><use href="#i-swap"/></svg>Issue a book</a>
+    <a class="btn ghost" href="{{ url_for('member_edit', member_id=member.member_id) }}">Edit</a>
+    <form class="inline" method="post" action="{{ url_for('member_delete', member_id=member.member_id) }}" onsubmit="return confirm('Remove this member?')"><button class="btn danger">Remove</button></form>
+  </div>
+</div>
+<div class="stats">
+  <div class="stat"><div class="ico"><svg class="i"><use href="#i-book"/></svg></div><b>{{ held }}<em> / {{ member.max_books }}</em></b><span>Books held</span></div>
+  <div class="stat {{ 'red' if member.dues|float > 0 else 'mint' }}"><div class="ico"><svg class="i"><use href="#i-rupee"/></svg></div><b>{{ member.dues|inr }}</b><span>Unpaid fines</span></div>
+  <div class="stat blue"><div class="ico"><svg class="i"><use href="#i-clock"/></svg></div><b>{{ member.loan_days }}</b><span>Loan days</span></div>
+  <div class="stat"><div class="ico"><svg class="i"><use href="#i-alert"/></svg></div><b>{{ member.fine_per_day|inr }}</b><span>Fine per late day</span></div>
+</div>
+<section class="card">
+  <div class="card-head"><h2><svg class="i"><use href="#i-swap"/></svg>Loans</h2><span class="sub">{{ loans|length }} total</span></div>
+  {% if loans %}<div class="table-wrap"><table>
+  <thead><tr><th>#</th><th>Book</th><th>Copy</th><th>Issued</th><th>Due</th><th>Status</th><th>Fine</th><th></th></tr></thead>
+  <tbody>{% for l in loans %}<tr>
+    <td class="faint mono">{{ l.issue_id }}</td><td class="title">{{ l.title }}</td><td><span class="chip">{{ l.barcode }}</span></td>
+    <td class="nowrap">{{ l.issue_date|dmy }}</td><td class="nowrap">{{ l.due_date|dmy }}</td><td>{{ ui.loan_status(l) }}</td>
+    <td class="nowrap">{% if l.fine_id %}{{ l.amount|inr }} <span class="pill {{ 'ok' if l.paid else 'late' }}">{{ 'Paid' if l.paid else 'Unpaid' }}</span>{% else %}<span class="faint">—</span>{% endif %}</td>
+    <td class="right nowrap">{% if not l.return_date %}{{ ui.return_button(l.issue_id, url_for('member_detail', member_id=member.member_id)) }}
+      {% elif l.fine_id and not l.paid %}<form class="inline" method="post" action="{{ url_for('fine_pay', fine_id=l.fine_id) }}">
+        <input type="hidden" name="next" value="{{ url_for('member_detail', member_id=member.member_id) }}"><button class="btn sm">Collect</button></form>{% endif %}</td>
+  </tr>{% endfor %}</tbody></table></div>
+  {% else %}{{ ui.empty('No loans yet.') }}{% endif %}
+</section>
+{% if reservations %}
+<section class="card">
+  <div class="card-head"><h2><svg class="i"><use href="#i-bookmark"/></svg>Reservations</h2></div>
+  <div class="table-wrap"><table><thead><tr><th>Book</th><th>Reserved</th><th>Status</th></tr></thead>
+  <tbody>{% for r in reservations %}<tr><td class="title">{{ r.title }}</td><td>{{ r.reservation_date|dmy }}</td><td>{{ ui.res_pill(r.status) }}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% endif %}
+{% endblock %}

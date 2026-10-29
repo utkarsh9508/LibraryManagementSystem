@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Search{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Search</div><h1>{{ '“' ~ q ~ '”' if q else 'Search' }}</h1>
+  <p>{{ books|length }} book{{ '' if books|length == 1 else 's' }} and {{ members|length }} member{{ '' if members|length == 1 else 's' }} found</p></div></div>
+<div class="grid halves">
+  <section class="card"><div class="card-head"><h2><svg class="i"><use href="#i-book"/></svg>Books</h2></div>
+    {% if books %}<div class="table-wrap"><table><tbody>{% for b in books %}<tr>
+      <td><a class="title" href="{{ url_for('book_edit', book_id=b.book_id) }}">{{ b.title }}</a><div class="meta">{{ b.book_id|bid }} · {{ b.authors }}</div></td>
+      <td class="right"><span class="pill {{ 'ok' if b.available_copies else 'late' }}">{{ b.available_copies }} on shelf</span></td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<div class="empty">No books match.</div>{% endif %}</section>
+  <section class="card"><div class="card-head"><h2><svg class="i"><use href="#i-users"/></svg>Members</h2></div>
+    {% if members %}<div class="table-wrap"><table><tbody>{% for m in members %}<tr>
+      <td><a class="title" href="{{ url_for('member_detail', member_id=m.member_id) }}">{{ m.name }}</a><div class="meta">{{ m.member_id|mid }} · {{ m.email }}</div></td>
+      <td class="right"><span class="pill plain">{{ m.member_type }}</span></td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<div class="empty">No members match.</div>{% endif %}</section>
+</div>
+{% endblock %}

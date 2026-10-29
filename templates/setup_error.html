@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Database problem · City Library</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% include "_icons.html" %}
+<div class="auth-form" style="min-height:100vh">
+  <div class="card" style="max-width:640px;width:100%">
+    <div class="card-head"><h2><svg class="i"><use href="#i-db"/></svg>Can't reach the database</h2></div>
+    <div class="card-body form">
+      <pre class="sql">{{ message }}</pre>
+      <div><b>Check these in order</b>
+        <ol class="muted" style="margin:8px 0 0;padding-left:20px;line-height:1.8">
+          <li>MySQL is running.</li>
+          <li>You ran <code>bash setup_mysql.sh</code> once (or imported <code>database/library_db_mysql.sql</code> as root), so <code>library_db</code> and the user <code>lms_app</code> exist.</li>
+        </ol></div>
+      <div class="note"><svg class="i"><use href="#i-alert"/></svg><span>No MySQL? Run in backup mode:
+        <code>bash start.sh sqlite</code></span></div>
+      <div><a class="btn" href="{{ url_for('dashboard') }}">Try again</a></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}Reservations{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Circulation</div><h1>Reservations</h1>
+  <p>A pending reservation holds copies for that member; it becomes Fulfilled when the book is issued to them</p></div></div>
+<section class="card">
+  <div class="card-head"><h2><svg class="i"><use href="#i-bookmark"/></svg>Place a reservation</h2></div>
+  <form class="card-body row" method="post">
+    <div class="field"><label for="member_id">Member</label><select id="member_id" name="member_id" required><option value="">Choose a member</option>
+      {% for m in members %}<option value="{{ m.member_id }}">{{ m.member_id|mid }} · {{ m.name }} · {{ m.member_type }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="book_id">Book</label><select id="book_id" name="book_id" required><option value="">Choose a book</option>
+      {% for b in books %}<option value="{{ b.book_id }}">{{ b.book_id|bid }} · {{ b.title }} · ISBN {{ b.isbn }} · {{ b.available_copies }} on shelf</option>{% endfor %}</select></div>
+    <div class="field"><button class="btn" style="width:100%;justify-content:center;min-height:40px">Reserve</button></div>
+  </form>
+</section>
+<section class="card">
+  {% if reservations %}<div class="table-wrap"><table>
+  <thead><tr><th>#</th><th>Member</th><th>Book</th><th>Reserved</th><th>Status</th><th></th></tr></thead>
+  <tbody>{% for r in reservations %}<tr>
+    <td class="faint mono">{{ r.reservation_id }}</td>
+    <td><a class="title" href="{{ url_for('member_detail', member_id=r.member_id) }}">{{ r.member_name }}</a><div class="meta">{{ r.member_id|mid }}</div></td>
+    <td>{{ r.title }}<div class="meta">{{ r.book_id|bid }} · {{ r.available_copies }} on shelf</div></td>
+    <td class="nowrap">{{ r.reservation_date|dmy }}</td><td>{{ ui.res_pill(r.status) }}</td>
+    <td class="right nowrap">{% if r.status == 'Pending' %}
+      {% if r.available_copies %}<a class="btn sm" href="{{ url_for('issue', member_id=r.member_id, book_id=r.book_id) }}">Issue now</a>{% else %}<span class="faint small">Waiting for a copy</span>{% endif %}
+      <form class="inline" method="post" action="{{ url_for('reservation_cancel', res_id=r.reservation_id) }}"><button class="btn sm danger">Cancel</button></form>{% endif %}</td>
+  </tr>{% endfor %}</tbody></table></div>
+  {% else %}{{ ui.empty('No reservations yet.', 'i-bookmark') }}{% endif %}
+</section>
+{% endblock %}
