@@ -7,7 +7,7 @@ A library app built with Flask and MySQL 8, where the database enforces the lend
 - **Safe concurrent loans:** issuing and returning go through stored procedures with row locking, so two librarians can't hand out the same copy.
 - **Automatic fines and audit trail:** triggers calculate late fines and record who changed what, with old and new values.
 - **Least privilege:** the app connects as a limited MySQL user that can't write loans directly. A separate read-only user runs reports.
-- **Tested:** 99 automated checks on MySQL and 94 on SQLite.
+- **Tested:** all 94 automated checks pass in SQLite mode.
 
 ## Features
 
